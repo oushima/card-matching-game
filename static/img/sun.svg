@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 336" fill="#ffefc2">
+  <defs>
+    <path id="spark" d="M0-12Q1-1 8 0Q1 1 0 12Q-1 1-8 0Q-1-1 0-12"/>
+    <g id="border">
+      <path d="M15 158V47Q47 47 47 15H193Q193 47 225 47V158" fill="none" stroke="#ffefc2" stroke-width="2"/>
+      <path d="M15 15Q29 9 35 17T15 35Q8 22 15 15M225 15Q211 9 205 17T225 35Q232 22 225 15" fill="none" stroke="#ffefc2" stroke-width="1.5"/>
+      <path d="M19 29Q15 16 28 20Q30 26 19 29M221 29Q225 16 212 20Q210 26 221 29"/>
+      <path d="M66 38Q96 29 107 38Q95 35 66 38M174 38Q144 29 133 38Q145 35 174 38"/>
+      <use href="#spark" transform="translate(120 37) scale(1.2)"/>
+      <use href="#spark" transform="translate(44 71) scale(1.35)"/>
+      <use href="#spark" transform="translate(189 86) scale(.8)"/>
+      <use href="#spark" transform="translate(151 66) scale(.56)"/>
+      <circle cx="84" cy="61" r="2"/><circle cx="172" cy="48" r="2"/>
+      <circle cx="205" cy="65" r="3"/><circle cx="31" cy="104" r="2.5"/>
+      <circle cx="67" cy="83" r="1.5"/><circle cx="213" cy="116" r="1.5"/>
+      <path d="M15 159L19 168 15 177 11 168Z"/>
+    </g>
+    <g id="ray">
+      <path fill="#ffc341" d="M-9-53Q-17-66-7-80T-8-106Q10-95 4-76T10-53Z"/>
+      <path d="M-5-57Q-12-68-4-79T-6-101Q5-90 0-80T-5-57"/>
+      <path d="M8-58L22-84 20-55Z"/>
+    </g>
+    <g id="quarter">
+      <use href="#ray"/><use href="#ray" transform="rotate(30)"/><use href="#ray" transform="rotate(60)"/>
+    </g>
+    <g id="eye" fill="#342325">
+      <path d="M-31-12Q-24-25-10-14Q-22-19-31-12"/>
+      <ellipse cx="-18" cy="-4" rx="4" ry="8"/>
+      <circle cx="-19" cy="-7" r="1.4" fill="#fff2c4"/>
+      <ellipse cx="-31" cy="7" rx="8" ry="5.5" fill="#f57b45"/>
+    </g>
+  </defs>
+  <rect width="240" height="336" fill="#db472d"/>
+  <rect x="7" y="7" width="226" height="322" rx="9" stroke="#ffefc2" stroke-width="1.5" fill="none"/>
+  <use href="#border"/><use href="#border" transform="rotate(180 120 168)"/>
+  <g transform="translate(120 168)">
+    <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+    <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+    <circle r="57" fill="#ffca4a" stroke="#db472d" stroke-width="3"/>
+    <circle r="51.5" fill="none" stroke="#ffefc2" stroke-width="2"/>
+    <use href="#eye"/><use href="#eye" transform="scale(-1 1)"/>
+    <g fill="none" stroke="#342325" stroke-width="2.8" stroke-linecap="round">
+      <path d="M0-5Q-1 1-5 5Q-3 9 3 8M-23 15Q0 41 23 15M-25 17L-21 13M21 13L25 17"/>
+    </g>
+    <path d="M-8 33Q0 38 8 33Q0 41-8 33" fill="#e97332"/>
+  </g>
+</svg>

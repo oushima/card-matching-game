@@ -1,0 +1,7 @@
+.hallmark
+.playwright-cli
+output
+dist
+static/fonts
+package-lock.json
+*.html

@@ -1,19 +1,36 @@
 {
-  "name": "Eindopdracht",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "devDependencies": {
-    "eslint": "^7.28.0",
-    "eslint-config-standard": "^16.0.3",
-    "eslint-plugin-import": "^2.23.4",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-promise": "^5.1.0"
-  },
+  "name": "kwartet",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A solo memory card game in Dutch, US English and Japanese.",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite --host localhost --port 5174",
+    "dev:lan": "vite --host 0.0.0.0 --port 5174",
+    "build": "node tools/build.js",
+    "preview": "vite preview",
+    "format": "prettier --write .",
+    "lint": "eslint . --max-warnings 0 && stylelint \"static/css/**/*.css\" && html-validate index.html templates/index.html && prettier --check .",
+    "validate": "vnu --Werror --also-check-css --also-check-svg index.html templates/index.html static/css static/img",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.js",
+    "check": "npm run lint && npm run validate && npm test && npm run build && npm run test:browser"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "html-validate": "11.29.0",
+    "playwright": "1.65.1",
+    "prettier": "3.10.3",
+    "stylelint": "18.2.0",
+    "stylelint-config-standard": "41.1.0",
+    "vite": "8.4.4",
+    "vnu-jar": "26.12.12"
+  },
+  "engines": {
+    "node": ">=24.15.0"
+  }
 }

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 336" fill="#fff1cd">
+  <defs>
+    <path id="star" d="M0-13Q1-2 9 0Q1 2 0 13Q-1 2-9 0Q-1-2 0-13"/>
+    <path id="burst" d="M0-23L3-6 14-14 6-3 20 0 6 3 14 14 3 6 0 23-3 6-14 14-6 3-20 0-6-3-14-14-3-6Z"/>
+    <g id="end">
+      <path d="M15 168V53A38 38 0 0 0 53 15H187A38 38 0 0 0 225 53V168" fill="none" stroke="#fff1cd" stroke-width="2"/>
+      <use href="#star" transform="translate(26 26) scale(1.1)"/>
+      <use href="#star" transform="translate(214 26) scale(1.1)"/>
+      <path d="M33 59Q57 54 59 32Q63 59 33 59M207 59Q183 54 181 32Q177 59 207 59"/>
+      <path d="M79 40Q105 25 133 38T192 64Q157 61 134 44T79 40" fill="#96b9f4"/>
+      <use href="#star" transform="translate(54 78) scale(.76)"/>
+      <use href="#star" transform="translate(193 101) scale(1.19)"/>
+      <use href="#star" transform="translate(31 125) scale(.57)"/>
+      <circle cx="75" cy="60" r="2"/><circle cx="166" cy="79" r="2.6"/>
+      <circle cx="28" cy="90" r="2.6"/><circle cx="203" cy="74" r="1.7"/>
+      <circle cx="110" cy="54" r="2"/><circle cx="207" cy="148" r="2.2"/>
+    </g>
+  </defs>
+  <rect width="240" height="336" fill="#274caf"/>
+  <rect x="7" y="7" width="226" height="322" rx="9" stroke="#fff1cd" stroke-width="1.5" fill="none"/>
+  <use href="#end"/><use href="#end" transform="rotate(180 120 168)"/>
+  <g fill="#ffc64c">
+    <use href="#burst" transform="translate(161 149) scale(1.43)"/>
+    <use href="#star" transform="translate(159 97) scale(.72)"/>
+    <use href="#star" transform="translate(187 182) scale(.73)"/>
+  </g>
+  <path d="M144 78C105 69 47 99 40 158C32 238 116 278 179 231Q195 218 201 201C178 216 145 215 123 193Q117 187 125 178Q128 173 121 171L112 167Q108 163 112 157L124 151Q129 147 123 144L106 136Q99 133 103 122Q113 88 144 78"/>
+  <path d="M127 82C78 93 47 139 59 184S120 257 181 222C115 281 29 217 46 149Q61 92 127 82" fill="#ffca51"/>
+  <path d="M83 125Q92 113 99 123Q91 120 83 125M79 133Q92 145 103 134Q95 152 79 133M106 173Q116 176 123 173Q117 182 106 173" fill="#192d5a"/>
+  <path d="M85 139L82 144M90 141L88 147M96 141V146" fill="none" stroke="#192d5a" stroke-width="2.3" stroke-linecap="round"/>
+  <ellipse cx="85" cy="159" rx="11" ry="7.5" fill="#f18f69"/>
+  <path d="M76 190Q93 220 122 222Q94 226 76 190" fill="#efb548"/>
+  <circle cx="136" cy="107" r="2.2"/><circle cx="151" cy="189" r="2.5"/>
+  <circle cx="192" cy="131" r="1.8"/><circle cx="139" cy="170" r="1.5"/>
+</svg>

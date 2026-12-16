@@ -1,3 +1,37 @@
-Play it at: https://oushima.github.io/quartet-game/templates/index.html
+<p align="center">
+  <img src="static/img/sun.svg" width="72" alt="Trio">
+  &nbsp;
+  <img src="static/img/moon.svg" width="72" alt="Quartet">
+  &nbsp;
+  <img src="static/img/saturn.svg" width="72" alt="Classic">
+</p>
 
-Er zijn meerdere kwartetspellen om uit te kiezen. Elk kwartetspel heeft zijn eigen hoeveelheid. Als je één kwartetset voltooit, verdien je twintig punten. Als je verkeerd gokt, verlies je één punt. Het totaal aantal punten kan nooit onder de nul zijn. Er is geen bepaalde duratie om je kwartetsessie te voltooien als je eenmaal bent begonnen. Zodra je een spel start zie je in de onderste navigatiebalk informatie zoals je voortgang, punten en meer. Raadpleeg het gedeelte over handleiding op deze pagina voor meer informatie. Kijk je liever een introductie video? Klik dan hier.
+<h1 align="center">Kwartet</h1>
+<p align="center">
+  <a href="https://oushima.github.io/quartet-game/"><strong>Play the game</strong></a>
+  <br>
+  Nederlands &nbsp; / &nbsp; English (US) &nbsp; / &nbsp; 日本語
+</p>
+
+I built Kwartet to demonstrate the fundamentals of **HTML, CSS, and vanilla JavaScript**. The whole game runs in your browser without a framework or backend.
+
+Pick **Trio** for 9 cards, **Quartet** for 16, or **Classic** for all 52. Find three cards of the same rank in Trio and four in the other decks. A set earns 20 points. A miss costs one.
+
+| Source                           | What happens when you flip a card                                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [HTML](index.html)               | A `<template>` gives each card a keyboard-accessible button. A live region announces the next move.                                                       |
+| [CSS](static/css/style.css)      | Grid keeps each card in place. A 3D transform turns it over. Reduced motion shows the other side immediately.                                             |
+| [JavaScript](static/js/index.js) | One listener handles the entire board. A separate [game module](static/js/game.js) shuffles the deck, checks ranks, and tracks completed sets in a `Set`. |
+
+Try **Restart** with one ace face up. The deal stays the same, but that ace no longer counts toward a set. [See the test](test/game.test.js).
+
+## Run locally
+
+Use Node.js 24.15 or later. Run `npm ci`, then `npm run dev` or `npm run dev:lan`.
+
+```sh
+npx playwright install chromium firefox webkit
+npm run check
+```
+
+Checks include linting, W3C validation, game rules, and browser tests. `npm run build` copies the static site to `dist/` unchanged.

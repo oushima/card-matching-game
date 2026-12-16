@@ -1,252 +1,256 @@
-// Game available for play.
-const games = {
-  poker: [
-    '2C', '2D', '2H', '2S',
-    '3C', '3D', '3H', '3S',
-    '4C', '4D', '4H', '4S',
-    '5C', '5D', '5H', '5S',
-    '6C', '6D', '6H', '6S',
-    '7C', '7D', '7H', '7S',
-    '8C', '8D', '8H', '8S',
-    '9C', '9D', '9H', '9S',
-    '10C', '10D', '10H', '10S',
-    'AC', 'AD', 'AH', 'AS',
-    'JC', 'JD', 'JH', 'JS',
-    'KC', 'KD', 'KH', 'KS',
-    'QC', 'QD', 'QH', 'QS'
-  ],
-  chobits: [
-    '1A', '1B', '1C',
-    '2A', '2B', '2C',
-    '3A', '3B', '3C'
-  ]
+import { languages, preferredLanguage } from './languages.js'
+import { decks, Round } from './game.js'
+import { chime, toggleSound } from './sound.js'
+
+const home = document.querySelector('#home')
+const table = document.querySelector('#table')
+const finish = document.querySelector('#finish')
+const title = document.querySelector('#title')
+const board = document.querySelector('#board')
+const template = document.querySelector('#card')
+const hint = document.querySelector('#hint')
+const reset = document.querySelector('#reset')
+const restart = document.querySelector('#restart')
+const demo = document.querySelector('#demo')
+const sound = document.querySelector('#sound')
+const rules = document.querySelector('#rules')
+
+const language = document.querySelector('#language')
+let text
+
+const missDelay = 1000
+const demoDelay = 480
+let round
+let savedRound
+let timer
+let lastMove
+
+function show(screen) {
+  for (const element of [home, table, finish]) element.hidden = element !== screen
+  if (screen !== home) screen.querySelector('h1').focus({ preventScroll: true })
+  window.scrollTo(0, 0)
 }
 
-// Game data for later use throughout the code.
-const gameData = {
-  title: '',
-  score: 0,
-  completed: 0,
-  progress: 0,
-  initState: '',
-  cache: {},
-  guesses: [],
-  timerActive: false
+function createCard({ rank, suit }, index) {
+  const button = template.content.firstElementChild.cloneNode(true)
+  button.dataset.index = index
+  button.querySelector('.rank').textContent = rank
+  button.querySelector('.suit').textContent = suit
+  if (suit === '♥' || suit === '♦') button.querySelector('.face').classList.add('red')
+  return button
 }
 
-// Consts for later reuse to avoid redundancy.
-const testScriptsBtn = document.getElementById('testscripts-btn')
-const videoIntroBtn = document.getElementById('video-intro-btn')
+function paint(index) {
+  const button = board.children[index]
+  const { rank, suit } = round.cards[index]
+  const matched = round.matched.has(rank)
+  const open = matched || round.open.includes(index)
+  const label = open
+    ? `${rank} ${suit}, ${text.describe(text.ranks[rank] ?? rank, text.suits[suit])}`
+    : text.down
+  button.classList.toggle('open', open)
+  button.classList.toggle('matched', matched)
+  button.ariaLabel = `${text.card} ${index + 1}, ${label}${matched ? ', ' + text.found : ''}`
+  button.ariaDisabled = String(open || Boolean(savedRound))
+  button.tabIndex = matched || savedRound ? -1 : 0
+}
 
-// Game buttons at the home page.
-const gameButtons = () => {
-  for (const gameName in games) {
-    const btn = document.createElement('button')
-    btn.id = gameName
-    btn.className = 'center btn-style-1'
-    btn.innerHTML = `<img class='img-style-1 center' src='../static/img/${gameName}/front.webp' alt='${gameName}'>`
-    document.getElementById('btn-container-0').appendChild(btn)
-    btn.addEventListener('click', function () { initGame(this, games[this.id]) })
+function updateScore() {
+  const found = round.matched.size
+  const total = round.deck.ranks.length
+  document.querySelector('#points').textContent = text.points(round.score)
+  document.querySelector('#sets').textContent = text.sets(found, total)
+  document.querySelector('#percent').textContent = `${Math.round((100 * found) / total)}%`
+  document.querySelector('progress').value = found / total
+}
+
+function instruction() {
+  if (round.mismatch) return text.miss
+  if (savedRound) return text.demoHint
+  if (round.target) return text.more(round.deck.size - round.open.length, round.target)
+  if (lastMove === 'match') return text.match
+  return text.start(round.deck.size)
+}
+
+function renderTable() {
+  title.textContent = text[location.hash.slice(1)]
+  demo.querySelector('span').textContent = savedRound ? text.stop : text.demo
+  round.cards.forEach((_, index) => paint(index))
+  hint.textContent = instruction()
+  updateScore()
+}
+
+function updateLanguage(locale) {
+  text = languages.get(locale)
+  language.value = locale
+  document.documentElement.lang = locale
+  document.title = table.hidden ? 'Kwartet' : `${text[location.hash.slice(1)]} | Kwartet`
+  for (const element of document.querySelectorAll('[data-text]')) {
+    element.textContent = text[element.dataset.text]
+  }
+  for (const element of document.querySelectorAll('[data-label]')) {
+    element.ariaLabel = text[element.dataset.label]
+  }
+  for (const element of document.querySelectorAll('[data-count]')) {
+    element.textContent = text.count(element.dataset.count)
+  }
+  sound.title = sound.ariaPressed === 'true' ? text.mute : text.enable
+  if (!table.hidden) renderTable()
+  if (!finish.hidden) renderResult()
+}
+
+function start(game) {
+  clearTimeout(timer)
+  round = game
+  lastMove = undefined
+  const playingDemo = Boolean(savedRound)
+  table.classList.toggle('demo', playingDemo)
+  demo.disabled = false
+  restart.disabled = playingDemo
+  board.replaceChildren(...round.cards.map(createCard))
+  renderTable()
+  show(table)
+  if (playingDemo) {
+    demo.focus({ preventScroll: true })
+    scheduleDemo()
   }
 }
 
-// Load home page.
-gameButtons()
-
-// Load testscripts for user to read on demand.
-const loadHomePageComponents = (elmt, templateIndex) => {
-  elmt.addEventListener('click', () => {
-    const content = document.getElementsByTagName('template')[templateIndex].content.cloneNode(true)
-    document.body.innerHTML = '' // Empty out <body>.
-    document.body.appendChild(content)
-  })
+function scheduleDemo() {
+  timer = setTimeout(() => flip(round.nextForDemo()), demoDelay)
 }
 
-// Load home page components.
-loadHomePageComponents(testScriptsBtn, 2)
-loadHomePageComponents(videoIntroBtn, 3)
-
-// Automatically play the game without help from actual user.
-const autoPlayer = (arr) => {
-  // Base case:
-  if (arr.length < 1) { return }
-
-  // Remove the first element from the array.
-  const e = arr.shift()
-
-  // Check/validate bot input.
-  const btn = document.getElementById(e)
-  checkUserInput(btn)
-  btn.firstElementChild.src = `../static/img/${gameData.title}/${e}.webp`
-  setTimeout(() => { autoPlayer(arr) }, 200) // Recursion.
-}
-
-// Disable all buttons.
-const disableAllBtns = () => {
-  document.getElementById('restart-btn').disabled = true
-  document.getElementById('auto-player-btn').disabled = true
-  for (const e of document.getElementById('btn-container-0').children) { e.disabled = true }
-}
-
-// Add event listeners for later reuse.
-const eventListeners = () => {
-  document.getElementById('restart-btn').addEventListener('click', () => { resetToDefault() })
-  document.getElementById('auto-player-btn').addEventListener('click', () => { disableAllBtns(); autoPlayer([...games[gameData.title]]) })
-  for (const e of document.getElementById('btn-container-0').children) { e.addEventListener('click', function () { checkUserInput(this) }) }
-}
-
-// Shuffle/randomize array order.
-const shuffleArr = (arr) => {
-  // Keep shuffle active until everything has been shuffled.
-  let currentIndex = arr.length
-  let randomIndex = null
-  while (currentIndex !== 0) {
-    // Pick a remaining element.
-    randomIndex = Math.floor(Math.random() * currentIndex)
-    currentIndex--
-
-    // Swap new element with old element.
-    [arr[currentIndex], arr[randomIndex]] = [arr[randomIndex], arr[currentIndex]]
+function finishRound() {
+  if (savedRound) {
+    stopDemo()
+    return
   }
-  // Return shuffled array.
-  return arr
+  renderResult()
+  show(finish)
 }
 
-// Reset current game to default/initial value.
-const resetToDefault = () => {
-  // Put initial state back (before the game started).
-  document.body.innerHTML = gameData.initState.innerHTML
-
-  // Reset game data.
-  gameData.score = 0; gameData.completed = 0; gameData.progress = 0
-
-  // Add event listeners.
-  eventListeners()
+function renderResult() {
+  document.querySelector('#total').textContent = text.result(
+    round.matched.size,
+    text.points(round.score),
+  )
 }
 
-// Calculate how many sets each game has in order to complete the game.
-const setsRequiredToCompleteGame = (arr) => {
-  const i = []
-  arr.forEach((item) => {
-    if (!i.includes(item.charAt(0))) { i.push(item.charAt(0)) }
-  })
-  return i.length
+function hideMiss() {
+  const indices = round.open
+  round.closeMiss()
+  indices.forEach(paint)
+  hint.textContent = instruction()
 }
 
-// Check how many items have to be matches to form one set.
-const findOccurence = (arr, query) => {
-  return arr.filter((arrItem) => (arrItem.charAt(0) === query)).length
-}
+function flip(index) {
+  const turn = round.open
+  const result = round.flip(index)
+  if (!result) return
+  lastMove = result
 
-// Update game info.
-const updateGameInfo = () => {
-  document.getElementById('playing').innerText = `PLAYING: ${gameData.title.toUpperCase()}`
-  document.getElementById('score').innerText = `POINTS: ${gameData.score}`
-  document.getElementById('completed').innerText = `COMPLETED: ${gameData.completed}/${setsRequiredToCompleteGame(games[gameData.title])}`
-  document.getElementById('progress').innerText = `PROGRESS: ${Math.round(gameData.progress / games[gameData.title].length * 100)}%`
-
-  // Clear guesses.
-  gameData.guesses = []
-}
-
-const checkUserInput = (btn) => {
-  // Check if timer is active so user can't press a third button when wrong guess was given at second button.
-  if (gameData.timerActive) return
-
-  btn.firstChild.src = `../static/img/${gameData.title}/${btn.id}.webp`
-  const btnFirstChar = btn.id.charAt(0)
-
-  // Save pressed buttons to revert back to in case of non-match and check against spam pressing.
-  if (!gameData.guesses.includes(btn)) gameData.guesses.push(btn)
-
-  // Check if user guessed wrong.
-  if (gameData.guesses.length > 1 && gameData.guesses[0].id.charAt(0) !== btnFirstChar) {
-    // While timer is active, user cannot press another card.
-    gameData.timerActive = true
-
-    // Reset items to previous state, wrong items pressed.
-    return setTimeout(() => {
-      gameData.guesses.forEach((e) => { e.firstChild.src = gameData.back })
-
-      // Decrease score if score is above zero.
-      if (gameData.score > 0) gameData.score -= 1
-
-      // Update game info.
-      updateGameInfo()
-
-      // Allow user to press buttons again.
-      gameData.timerActive = false
-    }, 1000)
-  } // User guessed correctly...
-
-  // Check how many items you need to match to get one set complete and add it to cache for future look up.
-  if (!(btnFirstChar in gameData.cache)) {
-    gameData.cache[btnFirstChar] = findOccurence(games[gameData.title], btnFirstChar)
+  chime(round.complete ? 'finish' : result)
+  if (result === 'match') {
+    turn.forEach(paint)
+    updateScore()
+    hint.textContent = instruction()
+    if (round.complete) {
+      restart.disabled = true
+      demo.disabled = !savedRound
+      timer = setTimeout(finishRound, 850)
+      return
+    }
+    if (board.contains(document.activeElement)) {
+      board.querySelector('.card:not(.open)').focus({ preventScroll: true })
+    }
+  } else {
+    paint(index)
+    if (result === 'miss') {
+      hint.textContent = text.miss
+      updateScore()
+      timer = setTimeout(hideMiss, missDelay)
+      return
+    }
+    hint.textContent = instruction()
   }
+  if (savedRound) scheduleDemo()
+}
 
-  // Increase points for correct answer.
-  if (gameData.cache[btnFirstChar] === gameData.guesses.length) {
-    // gameData.guesses.forEach((e) => { e.disabled = true })
-    gameData.guesses.forEach((e) => e.remove())
-    gameData.score += 20
-    gameData.completed += 1
-    gameData.progress += gameData.guesses.length
+function stopDemo() {
+  const game = savedRound
+  savedRound = undefined
+  start(game)
+}
 
-    // Update game results.
-    updateGameInfo()
+function navigate() {
+  clearTimeout(timer)
+  savedRound = undefined
+  rules.close()
+  reset.close()
+  const key = location.hash.slice(1)
+  const deck = decks.get(key)
+  document.title = deck ? `${text[key]} | Kwartet` : 'Kwartet'
+  if (deck) {
+    document.querySelector('main').dataset.deck = key
+    start(new Round(deck))
+  } else {
+    show(home)
   }
 }
 
-// Load button content.
-const loadGameContent = (arr) => {
-  while (arr.length > 0) {
-    // Create a new button with properties.
-    const btn = document.createElement('button')
-    btn.id = arr[0]
-    btn.className = 'center clickable-item'
-    btn.innerHTML = `<img class="img-style-1 center img-clickable-item" src="${gameData.back}" alt="${arr[0]}">`
-    document.getElementById('btn-container-0').appendChild(btn)
+board.addEventListener('click', (event) => {
+  const button = event.target.closest('.card')
+  if (button && !savedRound) flip(Number(button.dataset.index))
+})
 
-    // Remove the first item in the array.
-    arr.shift()
-
-    // Legacy function required to use 'this' keyword as opposed to arrow function.
-    btn.addEventListener('click', function () { checkUserInput(this) })
+demo.addEventListener('click', () => {
+  if (savedRound) {
+    stopDemo()
+  } else {
+    round.closeMiss()
+    savedRound = round
+    start(new Round(round.deck, round.cards))
   }
+})
+
+restart.addEventListener('click', () => {
+  reset.returnValue = 'cancel'
+  reset.showModal()
+})
+
+reset.addEventListener('close', () => {
+  // KEEP: reuse only the deal. An earlier open card must never count after a restart (restart test).
+  if (reset.returnValue === 'restart' && !table.hidden)
+    start(new Round(round.deck, round.cards))
+})
+
+document.querySelector('#again').addEventListener('click', () => start(new Round(round.deck)))
+document.querySelector('#help').addEventListener('click', () => rules.showModal())
+sound.addEventListener('click', () => {
+  const enabled = toggleSound()
+  sound.ariaPressed = String(enabled)
+  sound.title = enabled ? text.mute : text.enable
+})
+
+language.addEventListener('change', () => {
+  updateLanguage(language.value)
+  try {
+    localStorage.setItem('kwartet.language', language.value)
+  } catch {
+    // The selection still works when storage is blocked.
+  }
+})
+
+function initialLanguage() {
+  try {
+    const saved = localStorage.getItem('kwartet.language')
+    if (languages.has(saved)) return saved
+  } catch {
+    // Use browser preferences when the site cannot read storage.
+  }
+  return preferredLanguage(navigator.languages)
 }
 
-// Unveil game info bar to display score, other game info and navigation options, etc.
-const loadGameBar = () => {
-  // Unveil HTML template content.
-  document.body.appendChild(document.getElementsByTagName('template')[0].content.cloneNode(true))
-  document.body.appendChild(document.getElementsByTagName('template')[1].content.cloneNode(true))
-
-  // Fill game info bars with initial game data/info.
-  updateGameInfo()
-
-  // Add event listeners.
-  eventListeners()
-}
-
-// Load content of pressed button.
-const initGame = (btn, arr) => {
-  // Store all game options.
-  gameData.title = btn.id
-
-  // Remove previous page elements to replace with new data.
-  document.getElementById('header-style-1').innerHTML = ''
-  document.getElementById('btn-container-0').innerHTML = ''
-
-  // Store the name of the game currently played for other functions.
-  gameData.title = btn.id
-  gameData.back = `../static/img/${gameData.title}/back.webp`
-
-  // Unveil the game info bars. Such as score, progress, navigation, etc.
-  loadGameBar()
-
-  // Make loaded items clickable.
-  loadGameContent(shuffleArr([...arr]))
-
-  // Save the state of the game (untouched/initial state).
-  gameData.initState = document.body.cloneNode(true)
-}
+updateLanguage(initialLanguage())
+window.addEventListener('hashchange', navigate)
+navigate()

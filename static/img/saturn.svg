@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 336" fill="#fff1cd">
+  <defs>
+    <path id="star" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12"/>
+    <path id="burst" d="M0-20L3-6 12-12 6-3 17 0 6 3 12 12 3 6 0 20-3 6-12 12-6 3-17 0-6-3-12-12-3-6Z"/>
+    <g id="end">
+      <path d="M15 169V53Q45 50 53 15H187Q195 50 225 53V169" fill="none" stroke="#fff1cd" stroke-width="2"/>
+      <use href="#star" transform="translate(26 26)"/>
+      <use href="#star" transform="translate(214 26)"/>
+      <path d="M50 46Q61 25 86 31Q68 32 50 46M190 46Q179 25 154 31Q172 32 190 46"/>
+      <circle cx="120" cy="36" r="5" fill="#ffbd50"/>
+      <path d="M104 36L90 38 74 36 90 34ZM136 36L150 38 166 36 150 34Z"/>
+      <use href="#burst" transform="translate(56 84)" fill="#ffcd69"/>
+      <use href="#star" transform="translate(158 70) scale(1.09)"/>
+      <use href="#star" transform="translate(93 63) scale(.6)"/>
+      <use href="#star" transform="translate(43 144) scale(.72)"/>
+      <use href="#star" transform="translate(207 74) scale(.5)"/>
+      <circle cx="79" cy="98" r="2"/><circle cx="190" cy="91" r="2.4"/>
+      <circle cx="29" cy="110" r="2.6"/><circle cx="141" cy="89" r="1.7"/>
+      <circle cx="123" cy="65" r="2"/><circle cx="66" cy="123" r="2.3"/>
+    </g>
+    <clipPath id="disc"><circle r="61"/></clipPath>
+  </defs>
+  <rect width="240" height="336" fill="#137462"/>
+  <rect x="7" y="7" width="226" height="322" rx="9" stroke="#fff1cd" stroke-width="1.5" fill="none"/>
+  <use href="#end"/><use href="#end" transform="rotate(180 120 168)"/>
+  <g transform="translate(120 168) rotate(-30)">
+    <ellipse rx="109" ry="24" fill="none" stroke="#fff1cd" stroke-width="2"/>
+    <ellipse rx="103" ry="18" fill="none" stroke="#ffbf5b" stroke-width="7"/>
+    <g clip-path="url(#disc)">
+      <circle r="61" fill="#ffd276"/>
+      <path d="M-50-47Q0-17 50-47V-64H-50ZM-65-31Q12 6 65-32V-15Q0 21-65-15Z"/>
+      <path d="M-61-32Q0-1 61-32Q0 6-61-32M-65-11Q0 18 65-11V22Q0 49-65 22Z" fill="#f5894f"/>
+      <path d="M-57 30Q0 54 57 30L55 44Q0 70-55 44Z"/>
+      <path d="M-50 47Q0 68 50 47L47 63H-47Z" fill="#e26a3d"/>
+      <path d="M-16-63C-85 0-15 76 41 45L0 85-80 46-70-34Z" fill="#a64028" opacity=".23"/>
+    </g>
+    <path d="M-113 0A113 29 0 0 0 113 0H98A98 14 0 0 1-98 0Z" fill="#137462"/>
+    <path d="M-106 0A106 20 0 0 0 106 0H99A99 12 0 0 1-99 0Z"/>
+    <path d="M-109 0A109 24 0 0 0 109 0" fill="none" stroke="#ffbf5b" stroke-width="2"/>
+  </g>
+</svg>
