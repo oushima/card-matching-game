@@ -165,13 +165,16 @@ async function checkSize(browser, base, width, height, locale) {
 
 const server = process.env.GAME_URL
   ? null
-  : await preview({ preview: { host: 'localhost', port: 0 } })
-const url = process.env.GAME_URL ?? server.resolvedUrls.local[0]
+  : await preview({ base: '/quartet-game/', preview: { host: 'localhost', port: 0 } })
+
+// KEEP: without a final slash, the template URL resolves outside the Pages project (404).
+const url = new URL(process.env.GAME_URL ?? server.resolvedUrls.local[0])
+if (!url.pathname.endsWith('/')) url.pathname += '/'
 try {
   for (const engine of [chromium, webkit, firefox]) {
     const browser = await engine.launch()
     try {
-      for (const size of sizes) await checkSize(browser, url, ...size)
+      for (const size of sizes) await checkSize(browser, url.href, ...size)
     } finally {
       await browser.close()
     }
