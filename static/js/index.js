@@ -80,9 +80,10 @@ function renderTable() {
   updateScore()
 }
 
-function updateLanguage(locale) {
+function updateLanguage(choice) {
+  const locale = choice === 'auto' ? preferredLanguage(navigator.languages) : choice
   text = languages.get(locale)
-  language.value = locale
+  language.value = choice
   document.documentElement.lang = locale
   document.title = table.hidden ? 'Kwartet' : `${text[location.hash.slice(1)]} | Kwartet`
   for (const element of document.querySelectorAll('[data-text]')) {
@@ -235,7 +236,8 @@ sound.addEventListener('click', () => {
 language.addEventListener('change', () => {
   updateLanguage(language.value)
   try {
-    localStorage.setItem('kwartet.language', language.value)
+    if (language.value === 'auto') localStorage.removeItem('kwartet.language')
+    else localStorage.setItem('kwartet.language', language.value)
   } catch {
     // The selection still works when storage is blocked.
   }
@@ -248,8 +250,12 @@ function initialLanguage() {
   } catch {
     // Use browser preferences when the site cannot read storage.
   }
-  return preferredLanguage(navigator.languages)
+  return 'auto'
 }
+
+window.addEventListener('languagechange', () => {
+  if (language.value === 'auto') updateLanguage('auto')
+})
 
 updateLanguage(initialLanguage())
 window.addEventListener('hashchange', navigate)

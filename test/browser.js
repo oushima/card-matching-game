@@ -85,6 +85,36 @@ async function complete(page, expected) {
   assert.match(await page.textContent('#total'), new RegExp(`${expected}( punten| points|点)`))
 }
 
+async function checkLanguagePreference(page, locale) {
+  const manual = { nl: 'ja', ja: 'en-US', 'en-US': 'nl' }[locale]
+  await page.selectOption('#language', manual)
+  await page.reload()
+  assert.equal(await page.inputValue('#language'), manual)
+  assert.equal(await page.getAttribute('html', 'lang'), manual)
+
+  const visit = await page
+    .context()
+    .browser()
+    .newPage({
+      locale,
+      storageState: await page.context().storageState(),
+      ignoreHTTPSErrors: new URL(page.url()).hostname === 'localhost',
+    })
+  try {
+    await visit.goto(page.url())
+    assert.equal(await visit.inputValue('#language'), manual)
+    assert.equal(await visit.getAttribute('html', 'lang'), manual)
+  } finally {
+    await visit.close()
+  }
+
+  await page.selectOption('#language', 'auto')
+  assert.equal(await page.getAttribute('html', 'lang'), locale)
+  await page.reload()
+  assert.equal(await page.inputValue('#language'), 'auto')
+  assert.equal(await page.getAttribute('html', 'lang'), locale)
+}
+
 async function checkSize(browser, base, width, height, locale) {
   const page = await browser.newPage({
     locale,
@@ -104,10 +134,10 @@ async function checkSize(browser, base, width, height, locale) {
   try {
     await page.goto(new URL('templates/index.html', base).href, { waitUntil: 'commit' })
     await page.waitForURL(base, { waitUntil: 'load' })
-    await page.waitForFunction(
-      () => document.documentElement.lang === document.querySelector('#language').value,
-    )
+    assert.equal(await page.inputValue('#language'), 'auto')
     assert.equal(await page.getAttribute('html', 'lang'), locale)
+    const automatic = { nl: 'Automatisch', 'en-US': 'Automatic', ja: '自動' }
+    assert.equal(await page.textContent('#language option:checked'), automatic[locale])
     await page.addScriptTag({ path: axe })
     await page.evaluate(() => document.fonts.ready)
     assert.ok(await page.evaluate(() => document.fonts.check('850 32px Fraunces')))
@@ -152,10 +182,7 @@ async function checkSize(browser, base, width, height, locale) {
       await page.click('.back')
       await page.locator('#home').waitFor()
     }
-    await page.selectOption('#language', 'ja')
-    await page.reload()
-    await page.locator('html[lang=ja]').waitFor()
-    assert.equal(await page.textContent('#headline'), 'デッキを選ぶ')
+    await checkLanguagePreference(page, locale)
     assert.deepEqual(errors, [])
     process.stdout.write(`${browser.browserType().name()} ${width} × ${height} passed\n`)
   } finally {

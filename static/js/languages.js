@@ -1,5 +1,6 @@
 const dutch = {
   language: 'Taal',
+  automatic: 'Automatisch',
   home: 'Kwartet, naar het begin',
   sound: 'Geluid',
   enable: 'Geluid aanzetten',
@@ -48,6 +49,7 @@ const dutch = {
 
 const english = {
   language: 'Language',
+  automatic: 'Automatic',
   home: 'Kwartet home',
   sound: 'Sound',
   enable: 'Turn sound on',
@@ -96,6 +98,7 @@ const english = {
 
 const japanese = {
   language: '言語',
+  automatic: '自動',
   home: 'Kwartet ホームへ',
   sound: '効果音',
   enable: '効果音をオンにする',
