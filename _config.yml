@@ -1,0 +1,8 @@
+# GitHub Pages serves the same files as npm run build.
+exclude:
+  - README.md
+  - eslint.config.js
+  - package.json
+  - package-lock.json
+  - test
+  - tools
