@@ -23,6 +23,49 @@ async function audit(page) {
   assert.deepEqual(issues, [])
 }
 
+async function chooseLanguage(page, choice) {
+  await page.click('#language')
+  await page.click(`[data-language="${choice}"]`)
+  assert.equal(await page.getAttribute('#language', 'aria-expanded'), 'false')
+  assert.equal(await page.getAttribute('#language', 'value'), choice)
+}
+
+async function checkMenu(page, locale) {
+  const trigger = page.locator('#language')
+  const menu = page.getByRole('menu')
+  const current = menu.locator('[aria-checked="true"]')
+  const key = (value) => page.keyboard.press(value)
+  await trigger.focus()
+  await key('Enter')
+  assert.equal(await current.getAttribute('data-language'), 'auto')
+  assert.equal(await current.locator('#detected').getAttribute('lang'), locale)
+  const label = await current.locator(':scope > span').boundingBox()
+  const check = await current.locator('.check').boundingBox()
+  assert.ok(Math.abs(label.y + label.height / 2 - check.y - check.height / 2) < 1)
+  await audit(page)
+  await key('End')
+  await key('Escape')
+  assert.equal(await menu.count(), 0)
+  assert.ok(await trigger.evaluate((el) => el === document.activeElement))
+  await key('Space')
+  await key('ArrowDown')
+  await key('Enter')
+  assert.equal(await trigger.getAttribute('value'), 'nl')
+  await key('ArrowUp')
+  assert.equal(await menu.locator(':focus').getAttribute('data-language'), 'nl')
+  await key('ArrowUp')
+  await key('Enter')
+  assert.equal(await trigger.getAttribute('value'), 'auto')
+  await trigger.click()
+  await page.mouse.click(4, 4)
+  assert.equal(await menu.count(), 0)
+  await trigger.focus()
+  await key('Enter')
+  await key('Tab')
+  assert.equal(await menu.count(), 0)
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'sound')
+}
+
 async function checkTurns(page, cards) {
   const ranks = await cards.locator('.rank').allTextContents()
   const first = 0
@@ -59,7 +102,7 @@ async function checkTurns(page, cards) {
     ['en-US', 'Quartet'],
     ['nl', 'Kwartet'],
   ]) {
-    await page.selectOption('#language', locale)
+    await chooseLanguage(page, locale)
     assert.equal(await page.textContent('#title'), name)
     assert.deepEqual(await cards.locator('.rank').allTextContents(), ranks)
     assert.equal(await face.isVisible(), true)
@@ -80,16 +123,18 @@ async function complete(page, expected) {
     for (const button of buttons) button.click()
   })
   assert.equal(await page.textContent('#percent'), '100%')
-  await page.clock.runFor(900)
+  if (await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))
+    await page.clock.runFor(900)
+  else await page.locator('#finish').waitFor()
   assert.equal(await page.locator('#finish').isVisible(), true)
   assert.match(await page.textContent('#total'), new RegExp(`${expected}( punten| points|点)`))
 }
 
 async function checkLanguagePreference(page, locale) {
   const manual = { nl: 'ja', ja: 'en-US', 'en-US': 'nl' }[locale]
-  await page.selectOption('#language', manual)
+  await chooseLanguage(page, manual)
   await page.reload()
-  assert.equal(await page.inputValue('#language'), manual)
+  assert.equal(await page.getAttribute('#language', 'value'), manual)
   assert.equal(await page.getAttribute('html', 'lang'), manual)
 
   const visit = await page
@@ -102,16 +147,16 @@ async function checkLanguagePreference(page, locale) {
     })
   try {
     await visit.goto(page.url())
-    assert.equal(await visit.inputValue('#language'), manual)
+    assert.equal(await visit.getAttribute('#language', 'value'), manual)
     assert.equal(await visit.getAttribute('html', 'lang'), manual)
   } finally {
     await visit.close()
   }
 
-  await page.selectOption('#language', 'auto')
+  await chooseLanguage(page, 'auto')
   assert.equal(await page.getAttribute('html', 'lang'), locale)
   await page.reload()
-  assert.equal(await page.inputValue('#language'), 'auto')
+  assert.equal(await page.getAttribute('#language', 'value'), 'auto')
   assert.equal(await page.getAttribute('html', 'lang'), locale)
 }
 
@@ -148,16 +193,17 @@ async function checkSize(browser, base, width, height, locale) {
     await page.waitForURL(base, { waitUntil: 'load' })
     assert.equal(await page.title(), 'Card Match')
     assert.equal((await page.innerText('.brand')).trim(), 'Card Match')
-    assert.equal(await page.inputValue('#language'), 'auto')
+    assert.equal(await page.getAttribute('#language', 'value'), 'auto')
     assert.equal(await page.getAttribute('html', 'lang'), locale)
     const automatic = { nl: 'Automatisch', 'en-US': 'Automatic', ja: '自動' }
-    assert.equal(await page.textContent('#language option:checked'), automatic[locale])
+    assert.equal(await page.textContent('#language-current'), automatic[locale])
     await page.addScriptTag({ path: axe })
     await page.evaluate(() => document.fonts.ready)
     assert.ok(await page.evaluate(() => document.fonts.check('850 32px Fraunces')))
     assert.equal(await page.locator('link[rel="preload"][as="font"]').count(), 0)
     assert.equal(await page.locator('.deck').count(), 3)
     await checkHeader(page)
+    await checkMenu(page, locale)
     const detailed = width === 390
     if (detailed) {
       await audit(page)
@@ -168,6 +214,7 @@ async function checkSize(browser, base, width, height, locale) {
       assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'true')
       await page.click('#sound')
     }
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
     await page.clock.install()
     for (const [key, count, points] of games) {
       await page.click(`[href="#${key}"]`)
@@ -205,6 +252,102 @@ async function checkSize(browser, base, width, height, locale) {
   }
 }
 
+async function checkFirstPaint(page, url) {
+  await page.route('**/languages.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await route.continue()
+  })
+  await page.addInitScript(() => {
+    const observe = () => {
+      const title = document.querySelector('#headline')
+      if (title?.checkVisibility({ visibilityProperty: true })) {
+        window.firstTitle = title.textContent
+      } else {
+        requestAnimationFrame(observe)
+      }
+    }
+    requestAnimationFrame(observe)
+  })
+  await page.goto(url.href)
+  await page.waitForFunction(() => window.firstTitle)
+  assert.equal(await page.evaluate(() => window.firstTitle), 'Pick a deck')
+}
+
+async function checkMotion(browser, url) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    locale: 'en-US',
+    hasTouch: true,
+    reducedMotion: 'no-preference',
+    ignoreHTTPSErrors: url.hostname === 'localhost',
+  })
+  const errors = []
+  page.setDefaultTimeout(7000)
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) errors.push(message.text())
+  })
+  const settle = () =>
+    page.evaluate(() =>
+      Promise.allSettled(document.getAnimations().map((a) => a.finished)).then(() => {}),
+    )
+  try {
+    await checkFirstPaint(page, url)
+    const trigger = page.locator('#language')
+    await trigger.tap()
+    await page.touchscreen.tap(4, 4)
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+    await trigger.focus()
+    for (const key of ['Enter', 'Escape', 'Enter']) await page.keyboard.press(key)
+    assert.equal(await page.locator(':focus').getAttribute('data-language'), 'auto')
+    await page.keyboard.press('Escape')
+
+    await page.tap('#help')
+    await page.keyboard.press('Escape')
+    await page.locator('#rules').waitFor({ state: 'hidden' })
+    await settle()
+    const delays = await page.evaluate(async () => {
+      const changed = new Promise((resolve) =>
+        window.addEventListener('hashchange', resolve, { once: true }),
+      )
+      location.hash = 'trio'
+      await changed
+      return [...document.querySelectorAll('.card')].map(
+        (card) => card.getAnimations()[0]?.effect.getTiming().delay,
+      )
+    })
+    assert.equal(delays.length, 9)
+    assert.ok(delays.at(-1) > delays[0])
+    await page.evaluate(() => document.querySelector('.back').click())
+    await page.locator('#home:not([hidden])').waitFor()
+    await page.evaluate(() => document.querySelector('[href="#trio"]').click())
+    await page.locator('#table:not([hidden])').waitFor()
+    await settle()
+    assert.equal(await page.locator('.leaving').count(), 0)
+    const first = page.locator('.card').first()
+    const original = await first.elementHandle()
+    await first.tap()
+    await page.tap('#restart')
+    await page.tap('[value="restart"]')
+    await page.locator('#reset').waitFor({ state: 'hidden' })
+    await page.locator('.open').first().waitFor({ state: 'detached' })
+    assert.ok(await original.evaluate((el) => el.isConnected))
+    await page.evaluate(() => {
+      document.querySelector('#demo').click()
+      document.querySelector('#demo').click()
+    })
+    await settle()
+    assert.equal(await page.locator('.open').count(), 0)
+    await complete(page, 60)
+    await settle()
+    assert.equal(await page.locator('.leaving').count(), 0)
+    assert.deepEqual(errors, [])
+    process.stdout.write(`${browser.browserType().name()} motion and touch passed\n`)
+  } finally {
+    await page.close()
+  }
+}
+
 const server = process.env.GAME_URL
   ? null
   : await preview({ base: '/card-matching-game/', preview: { host: 'localhost', port: 0 } })
@@ -217,6 +360,7 @@ try {
     const browser = await engine.launch()
     try {
       for (const size of sizes) await checkSize(browser, url.href, ...size)
+      await checkMotion(browser, url)
     } finally {
       await browser.close()
     }

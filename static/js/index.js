@@ -1,9 +1,13 @@
+import { animate, announce, celebrate, prepareDialog, pulse, show } from './motion.js'
+import { closeMenu, showLanguage } from './language-menu.js'
 import { languages, preferredLanguage } from './languages.js'
 import { decks, Round } from './game.js'
 import { chime, toggleSound } from './sound.js'
 
 const gameTitle = document.title
 const home = document.querySelector('#home')
+const progress = document.querySelector('progress')
+const stats = document.querySelector('.stats')
 const table = document.querySelector('#table')
 const finish = document.querySelector('#finish')
 const title = document.querySelector('#title')
@@ -25,12 +29,6 @@ let round
 let savedRound
 let timer
 let lastMove
-
-function show(screen) {
-  for (const element of [home, table, finish]) element.hidden = element !== screen
-  if (screen !== home) screen.querySelector('h1').focus({ preventScroll: true })
-  window.scrollTo(0, 0)
-}
 
 function createCard({ rank, suit }, index) {
   const button = template.content.firstElementChild.cloneNode(true)
@@ -56,13 +54,15 @@ function paint(index) {
   button.tabIndex = matched || savedRound ? -1 : 0
 }
 
-function updateScore() {
+function updateScore(feedback = false) {
   const found = round.matched.size
   const total = round.deck.ranks.length
   document.querySelector('#points').textContent = text.points(round.score)
   document.querySelector('#sets').textContent = text.sets(found, total)
   document.querySelector('#percent').textContent = `${Math.round((100 * found) / total)}%`
-  document.querySelector('progress').value = found / total
+  progress.value = found / total
+  progress.parentElement.style.setProperty('--fraction', progress.value)
+  if (feedback) pulse(stats, 1.05)
 }
 
 function instruction() {
@@ -78,14 +78,15 @@ function renderTable() {
   document.title = `${title.textContent} | ${gameTitle}`
   demo.querySelector('span').textContent = savedRound ? text.stop : text.demo
   round.cards.forEach((_, index) => paint(index))
-  hint.textContent = instruction()
+  announce(hint, instruction())
   updateScore()
 }
 
 function updateLanguage(choice) {
-  const locale = choice === 'auto' ? preferredLanguage(navigator.languages) : choice
+  const detected = preferredLanguage(navigator.languages)
+  const locale = choice === 'auto' ? detected : choice
+  const changed = text && document.documentElement.lang !== locale
   text = languages.get(locale)
-  language.value = choice
   document.documentElement.lang = locale
   for (const element of document.querySelectorAll('[data-text]')) {
     element.textContent = text[element.dataset.text]
@@ -96,22 +97,36 @@ function updateLanguage(choice) {
   for (const element of document.querySelectorAll('[data-count]')) {
     element.textContent = text.count(element.dataset.count)
   }
+  showLanguage(choice, detected)
   sound.title = sound.ariaPressed === 'true' ? text.mute : text.enable
   if (!table.hidden) renderTable()
   if (!finish.hidden) renderResult()
+  if (changed) {
+    const heading = document.querySelector('main section:not([hidden]) h1')
+    animate(
+      heading,
+      [
+        { opacity: 0.5, transform: 'translateY(4px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      210,
+    )
+  }
 }
 
 function start(game) {
   clearTimeout(timer)
+  const sameDeal = round?.cards === game.cards
   round = game
   lastMove = undefined
   const playingDemo = Boolean(savedRound)
   table.classList.toggle('demo', playingDemo)
   demo.disabled = false
   restart.disabled = playingDemo
-  board.replaceChildren(...round.cards.map(createCard))
+  if (!sameDeal) board.replaceChildren(...round.cards.map(createCard))
   renderTable()
-  show(table)
+  if (sameDeal) pulse(board, 0.984)
+  else show(table)
   if (playingDemo) {
     demo.focus({ preventScroll: true })
     scheduleDemo()
@@ -142,10 +157,11 @@ function hideMiss() {
   const indices = round.open
   round.closeMiss()
   indices.forEach(paint)
-  hint.textContent = instruction()
+  announce(hint, instruction())
 }
 
 function flip(index) {
+  const oldScore = round.score
   const turn = round.open
   const result = round.flip(index)
   if (!result) return
@@ -154,8 +170,9 @@ function flip(index) {
   chime(round.complete ? 'finish' : result)
   if (result === 'match') {
     turn.forEach(paint)
-    updateScore()
-    hint.textContent = instruction()
+    celebrate(turn.map((index) => board.children[index]))
+    updateScore(true)
+    announce(hint, instruction())
     if (round.complete) {
       restart.disabled = true
       demo.disabled = !savedRound
@@ -168,12 +185,12 @@ function flip(index) {
   } else {
     paint(index)
     if (result === 'miss') {
-      hint.textContent = text.miss
-      updateScore()
+      announce(hint, text.miss)
+      updateScore(round.score !== oldScore)
       timer = setTimeout(hideMiss, missDelay)
       return
     }
-    hint.textContent = instruction()
+    announce(hint, instruction())
   }
   if (savedRound) scheduleDemo()
 }
@@ -187,6 +204,7 @@ function stopDemo() {
 function navigate() {
   clearTimeout(timer)
   savedRound = undefined
+  closeMenu()
   rules.close()
   reset.close()
   const key = location.hash.slice(1)
@@ -215,6 +233,9 @@ demo.addEventListener('click', () => {
   }
 })
 
+prepareDialog(rules)
+prepareDialog(reset)
+
 restart.addEventListener('click', () => {
   reset.returnValue = 'cancel'
   reset.showModal()
@@ -231,6 +252,15 @@ document.querySelector('#help').addEventListener('click', () => rules.showModal(
 sound.addEventListener('click', () => {
   const enabled = toggleSound()
   sound.ariaPressed = String(enabled)
+  animate(
+    sound.querySelector('svg'),
+    [
+      { transform: 'scale(0.8) rotate(-10deg)' },
+      { transform: 'scale(1.12) rotate(4deg)' },
+      { transform: 'none' },
+    ],
+    270,
+  )
   sound.title = enabled ? text.mute : text.enable
 })
 
@@ -259,5 +289,6 @@ window.addEventListener('languagechange', () => {
 })
 
 updateLanguage(initialLanguage())
+document.documentElement.classList.add('ready')
 window.addEventListener('hashchange', navigate)
 navigate()
