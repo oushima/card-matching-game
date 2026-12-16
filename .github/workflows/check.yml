@@ -1,4 +1,4 @@
-name: Check Kwartet
+name: Check Card Match
 
 on:
   push:
@@ -31,5 +31,5 @@ jobs:
       - name: Test the live game
         if: github.event_name == 'deployment_status' || github.event_name == 'workflow_dispatch'
         env:
-          GAME_URL: https://oushima.github.io/quartet-game/
+          GAME_URL: https://oushima.github.io/card-matching-game/
         run: npm run test:browser

@@ -2,6 +2,7 @@ import { languages, preferredLanguage } from './languages.js'
 import { decks, Round } from './game.js'
 import { chime, toggleSound } from './sound.js'
 
+const gameTitle = document.title
 const home = document.querySelector('#home')
 const table = document.querySelector('#table')
 const finish = document.querySelector('#finish')
@@ -74,6 +75,7 @@ function instruction() {
 
 function renderTable() {
   title.textContent = text[location.hash.slice(1)]
+  document.title = `${title.textContent} | ${gameTitle}`
   demo.querySelector('span').textContent = savedRound ? text.stop : text.demo
   round.cards.forEach((_, index) => paint(index))
   hint.textContent = instruction()
@@ -85,7 +87,6 @@ function updateLanguage(choice) {
   text = languages.get(locale)
   language.value = choice
   document.documentElement.lang = locale
-  document.title = table.hidden ? 'Kwartet' : `${text[location.hash.slice(1)]} | Kwartet`
   for (const element of document.querySelectorAll('[data-text]')) {
     element.textContent = text[element.dataset.text]
   }
@@ -190,11 +191,11 @@ function navigate() {
   reset.close()
   const key = location.hash.slice(1)
   const deck = decks.get(key)
-  document.title = deck ? `${text[key]} | Kwartet` : 'Kwartet'
   if (deck) {
     document.querySelector('main').dataset.deck = key
     start(new Round(deck))
   } else {
+    document.title = gameTitle
     show(home)
   }
 }

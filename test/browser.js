@@ -115,6 +115,18 @@ async function checkLanguagePreference(page, locale) {
   assert.equal(await page.getAttribute('html', 'lang'), locale)
 }
 
+async function checkHeader(page) {
+  const viewport = page.viewportSize()
+  for (const width of [320, 375, 401, 461, 621, 721]) {
+    await page.setViewportSize({ width, height: viewport.height })
+    const brand = await page.locator('.brand').boundingBox()
+    const tools = await page.locator('.tools').boundingBox()
+    assert.ok(brand.x + brand.width + 8 <= tools.x, `Header crowded at ${width}px`)
+    assert.ok(tools.x + tools.width <= width, `Controls clipped at ${width}px`)
+  }
+  await page.setViewportSize(viewport)
+}
+
 async function checkSize(browser, base, width, height, locale) {
   const page = await browser.newPage({
     locale,
@@ -134,6 +146,8 @@ async function checkSize(browser, base, width, height, locale) {
   try {
     await page.goto(new URL('templates/index.html', base).href, { waitUntil: 'commit' })
     await page.waitForURL(base, { waitUntil: 'load' })
+    assert.equal(await page.title(), 'Card Match')
+    assert.equal((await page.innerText('.brand')).trim(), 'Card Match')
     assert.equal(await page.inputValue('#language'), 'auto')
     assert.equal(await page.getAttribute('html', 'lang'), locale)
     const automatic = { nl: 'Automatisch', 'en-US': 'Automatic', ja: '自動' }
@@ -143,6 +157,7 @@ async function checkSize(browser, base, width, height, locale) {
     assert.ok(await page.evaluate(() => document.fonts.check('850 32px Fraunces')))
     assert.equal(await page.locator('link[rel="preload"][as="font"]').count(), 0)
     assert.equal(await page.locator('.deck').count(), 3)
+    await checkHeader(page)
     const detailed = width === 390
     if (detailed) {
       await audit(page)
@@ -192,7 +207,7 @@ async function checkSize(browser, base, width, height, locale) {
 
 const server = process.env.GAME_URL
   ? null
-  : await preview({ base: '/quartet-game/', preview: { host: 'localhost', port: 0 } })
+  : await preview({ base: '/card-matching-game/', preview: { host: 'localhost', port: 0 } })
 
 // KEEP: without a final slash, the template URL resolves outside the Pages project (404).
 const url = new URL(process.env.GAME_URL ?? server.resolvedUrls.local[0])

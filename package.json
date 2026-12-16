@@ -1,5 +1,5 @@
 {
-  "name": "kwartet",
+  "name": "card-matching-game",
   "version": "2.0.0",
   "private": true,
   "description": "A solo memory card game in Dutch, US English and Japanese.",

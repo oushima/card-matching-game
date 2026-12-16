@@ -6,14 +6,14 @@
   <img src="static/img/saturn.svg" width="72" alt="Classic">
 </p>
 
-<h1 align="center">Kwartet</h1>
+<h1 align="center">Card Match</h1>
 <p align="center">
-  <a href="https://oushima.github.io/quartet-game/"><strong>Play the game</strong></a>
+  <a href="https://oushima.github.io/card-matching-game/"><strong>Play the game</strong></a>
   <br>
   Nederlands &nbsp; / &nbsp; English (US) &nbsp; / &nbsp; 日本語
 </p>
 
-I built Kwartet to demonstrate the fundamentals of **HTML, CSS, and vanilla JavaScript**. The whole game runs in your browser without a framework or backend.
+I built this solo card matching game to demonstrate the fundamentals of **HTML, CSS, and vanilla JavaScript**. The whole game runs in your browser without a framework or backend.
 
 Pick **Trio** for 9 cards, **Quartet** for 16, or **Classic** for all 52. Find three cards of the same rank in Trio and four in the other decks. A set earns 20 points. A miss costs one.
 

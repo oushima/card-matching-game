@@ -1,7 +1,7 @@
 const dutch = {
   language: 'Taal',
   automatic: 'Automatisch',
-  home: 'Kwartet, naar het begin',
+  home: 'Card Match, naar het begin',
   sound: 'Geluid',
   enable: 'Geluid aanzetten',
   mute: 'Geluid uitzetten',
@@ -50,7 +50,7 @@ const dutch = {
 const english = {
   language: 'Language',
   automatic: 'Automatic',
-  home: 'Kwartet home',
+  home: 'Card Match home',
   sound: 'Sound',
   enable: 'Turn sound on',
   mute: 'Turn sound off',
@@ -99,7 +99,7 @@ const english = {
 const japanese = {
   language: '言語',
   automatic: '自動',
-  home: 'Kwartet ホームへ',
+  home: 'Card Match ホームへ',
   sound: '効果音',
   enable: '効果音をオンにする',
   mute: '効果音をオフにする',
